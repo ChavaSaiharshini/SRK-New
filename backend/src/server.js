@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 
 const connectDB = require("./config/database");
+
 const healthRoutes = require("./routes/healthRoutes");
 const customerRoutes = require("./routes/customerRoutes");
 const electricityBillRoutes = require("./routes/electricityBillRoutes");
@@ -24,6 +25,7 @@ const app = express();
 // General middleware
 app.use(cors());
 app.use(express.json());
+
 // Request logging middleware
 app.use((req, res, next) => {
   console.log(
@@ -43,7 +45,6 @@ app.use("/api/call-activities", callActivityRoutes);
 app.use("/api/customer-imports", excelImportRoutes);
 app.use("/api/postgres", postgresRoutes);
 
-
 // Root route
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -55,10 +56,10 @@ app.get("/", (req, res) => {
 // Handle unknown routes
 app.use(notFoundMiddleware);
 
-// Centralized error handler (must be last)
+// Centralized error handler
 app.use(errorMiddleware);
 
-// Start server after database connection
+// Start server only when this file is executed directly
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
@@ -74,4 +75,9 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+// Export Express app for automated testing
+module.exports = app;
