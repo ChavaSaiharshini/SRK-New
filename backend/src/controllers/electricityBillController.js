@@ -7,6 +7,10 @@ import {
 } from "../services/geminiService.js";
 
 import {
+  analyzeElectricityBillWithGroq,
+} from "../services/groqService.js";
+
+import {
   calculateSolarEstimate,
 } from "../services/solarCalculatorService.js";
 
@@ -149,24 +153,40 @@ const uploadElectricityBill = async (req, res) => {
 
       const regexBill = parsedBill?.billDetails || {};
 
-      // STEP 2: Attempt Gemini extraction.
-      let aiBill = null;
 
-      try {
-        const aiResult =
-          await analyzeElectricityBillWithAI(extractedText);
+      // STEP 2: Attempt Groq extraction first.
+let aiBill = null;
 
-        aiBill = aiResult.analysis;
+try {
+  const aiResult =
+    await analyzeElectricityBillWithGroq(extractedText);
 
-        aiAnalysis = aiResult;
+  aiBill = aiResult.analysis;
+  aiAnalysis = aiResult;
 
-        console.log("Gemini bill extraction successful.");
-      } catch (error) {
-        console.error("Gemini extraction failed:", error.message);
+  console.log("Groq bill extraction successful.");
+} catch (groqError) {
+  console.error("Groq extraction failed:", groqError.message);
 
-        aiError =
-          "Gemini AI analysis is unavailable. Available PDF extraction results will be used instead.";
-      }
+  // Gemini acts as the secondary AI provider.
+  try {
+    const aiResult =
+      await analyzeElectricityBillWithAI(extractedText);
+
+    aiBill = aiResult.analysis;
+    aiAnalysis = aiResult;
+
+    console.log("Gemini bill extraction successful.");
+  } catch (geminiError) {
+    console.error(
+      "Gemini extraction failed:",
+      geminiError.message
+    );
+
+    aiError =
+      "Groq and Gemini are unavailable. Available PDF extraction results will be used instead.";
+  }
+}
 
       // STEP 3: Combine available extraction results.
       const mergedAnalysis = mergeBillDetails(

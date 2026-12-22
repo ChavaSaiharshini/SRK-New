@@ -1,3 +1,4 @@
+
 import { useRef, useState } from "react";
 
 const API_BASE_URL = "http://localhost:5000";
@@ -135,7 +136,12 @@ function BillUpload({ customerId }) {
 
   // Backend analysis results
   const regexBillDetails = resultData?.parsedBill?.billDetails;
+
   const aiAnalysis = resultData?.aiAnalysis?.analysis;
+
+  // Dynamically identify the AI provider.
+  const aiProvider =
+    resultData?.aiAnalysis?.provider || "AI Service";
 
   // Prefer AI values, with PDF extraction values as fallback.
   const billDetails = {};
@@ -339,14 +345,14 @@ function BillUpload({ customerId }) {
                 </h3>
 
                 <span className="text-xs font-semibold bg-amber-100 text-amber-800 px-3 py-2 rounded-full">
-                  Gemini AI unavailable
+                  AI Analysis Fallback
                 </span>
               </div>
 
               <p className="text-[#68736E] text-sm leading-7 mt-3">
-                Gemini could not complete its analysis. However, SRK Solar
-                successfully used the available PDF extraction results
-                to continue processing your bill.
+                The AI providers could not complete their analysis.
+                However, SRK Solar successfully used the available PDF
+                extraction results to continue processing your bill.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
@@ -382,7 +388,7 @@ function BillUpload({ customerId }) {
               </div>
 
               <p className="text-gray-500 text-xs leading-6 mt-4">
-                Gemini status: {aiError}
+                Analysis status: {aiError}
               </p>
             </div>
           )}
@@ -544,7 +550,7 @@ function BillUpload({ customerId }) {
               </p>
 
               <p className="text-gray-400 text-xs mt-5">
-                Powered by Google Gemini
+                Powered by {aiProvider}
               </p>
             </div>
           )}
