@@ -1,3 +1,4 @@
+
 import fs from "fs";
 import { createRequire } from "module";
 
@@ -22,6 +23,7 @@ const ElectricityBill = require("../models/ElectricityBill.js");
 
 const { extractPdfText } = require("../services/pdfService.js");
 const { parseBillDetails } = require("../services/billParserService.js");
+const { logAIUsage } = require("../services/aiUsageLogger.js");
 
 // Safely remove uploaded files.
 const removeUploadedFile = (filePath) => {
@@ -30,7 +32,7 @@ const removeUploadedFile = (filePath) => {
   }
 };
 
-// Combine regex and Gemini extraction results.
+// Combine regex and AI extraction results.
 const mergeBillDetails = (regexBill, aiBill) => {
   const merged = {};
 
@@ -73,7 +75,7 @@ const mergeBillDetails = (regexBill, aiBill) => {
   return merged;
 };
 
-// Generate an honest local explanation when Gemini is unavailable.
+// Generate fallback explanation when Gemini is unavailable.
 const generateFallbackExplanation = (estimate) => {
   return (
     `Based on the extracted electricity bill information, ` +
@@ -141,6 +143,9 @@ const uploadElectricityBill = async (req, res) => {
     let solarRecommendation = null;
     let solarRecommendationError = null;
 
+    // Store AI usage records until the electricity bill is saved.
+    const aiUsageRecords = [];
+
     // Process PDF files.
     if (req.file.mimetype === "application/pdf") {
       const pdfResult = await extractPdfText(req.file.path);
@@ -153,40 +158,84 @@ const uploadElectricityBill = async (req, res) => {
 
       const regexBill = parsedBill?.billDetails || {};
 
-
       // STEP 2: Attempt Groq extraction first.
-let aiBill = null;
+      let aiBill = null;
 
-try {
-  const aiResult =
-    await analyzeElectricityBillWithGroq(extractedText);
+      const groqStartedAt = Date.now();
 
-  aiBill = aiResult.analysis;
-  aiAnalysis = aiResult;
+      try {
+        const aiResult =
+          await analyzeElectricityBillWithGroq(extractedText);
 
-  console.log("Groq bill extraction successful.");
-} catch (groqError) {
-  console.error("Groq extraction failed:", groqError.message);
+        aiBill = aiResult.analysis;
+        aiAnalysis = aiResult;
 
-  // Gemini acts as the secondary AI provider.
-  try {
-    const aiResult =
-      await analyzeElectricityBillWithAI(extractedText);
+        aiUsageRecords.push({
+          provider: aiResult.provider,
+          model: aiResult.model,
+          usage: aiResult.usage,
+          status: "Success",
+          operation: "Electricity Bill Extraction",
+          durationMs: Date.now() - groqStartedAt,
+        });
 
-    aiBill = aiResult.analysis;
-    aiAnalysis = aiResult;
+        console.log("Groq bill extraction successful.");
+      } catch (groqError) {
+        console.error(
+          "Groq extraction failed:",
+          groqError.message
+        );
 
-    console.log("Gemini bill extraction successful.");
-  } catch (geminiError) {
-    console.error(
-      "Gemini extraction failed:",
-      geminiError.message
-    );
+        aiUsageRecords.push({
+          provider: "Groq",
+          model: "openai/gpt-oss-120b",
+          usage: {},
+          status: "Failed",
+          errorMessage: groqError.message,
+          operation: "Electricity Bill Extraction",
+          durationMs: Date.now() - groqStartedAt,
+        });
 
-    aiError =
-      "Groq and Gemini are unavailable. Available PDF extraction results will be used instead.";
-  }
-}
+        // Gemini acts as the secondary AI provider.
+        const geminiStartedAt = Date.now();
+
+        try {
+          const aiResult =
+            await analyzeElectricityBillWithAI(extractedText);
+
+          aiBill = aiResult.analysis;
+          aiAnalysis = aiResult;
+
+          aiUsageRecords.push({
+            provider: aiResult.provider,
+            model: aiResult.model,
+            usage: aiResult.usage,
+            status: "Success",
+            operation: "Electricity Bill Extraction",
+            durationMs: Date.now() - geminiStartedAt,
+          });
+
+          console.log("Gemini bill extraction successful.");
+        } catch (geminiError) {
+          console.error(
+            "Gemini extraction failed:",
+            geminiError.message
+          );
+
+          aiUsageRecords.push({
+            provider: "Google Gemini",
+            model: "gemini-3.8-flash",
+            usage: {},
+            status: "Failed",
+            errorMessage: geminiError.message,
+            operation: "Electricity Bill Extraction",
+            durationMs: Date.now() - geminiStartedAt,
+          });
+
+          aiError =
+            "Groq and Gemini are unavailable. Available PDF extraction results will be used instead.";
+        }
+      }
 
       // STEP 3: Combine available extraction results.
       const mergedAnalysis = mergeBillDetails(
@@ -194,7 +243,7 @@ try {
         aiBill
       );
 
-      // Keep the merged information available to the frontend.
+      // Keep merged information available to the frontend.
       if (aiAnalysis) {
         aiAnalysis = {
           ...aiAnalysis,
@@ -219,26 +268,65 @@ try {
         bill > 0
       ) {
         /*
-         * STEP 5: Attempt Gemini-powered recommendation
-         * only when Gemini extraction succeeded.
+         * STEP 5: Gemini-powered solar recommendation
+         * with persistent AI usage monitoring.
          */
         if (aiBill) {
+          const geminiRecommendationStartedAt = Date.now();
+
           try {
             solarRecommendation =
               await getSolarRecommendationWithAI(
                 mergedAnalysis
               );
 
+            aiUsageRecords.push({
+              provider: "Google Gemini",
+              model:
+                solarRecommendation?.model ||
+                "gemini-3.8-flash",
+              usage: solarRecommendation?.usage || {},
+              status: solarRecommendation?.success
+                ? "Success"
+                : "Failed",
+              errorMessage: solarRecommendation?.success
+                ? ""
+                : solarRecommendation?.message ||
+                  "Gemini recommendation could not be generated.",
+              operation: "Solar Recommendation",
+              durationMs:
+                Date.now() - geminiRecommendationStartedAt,
+            });
+
             if (!solarRecommendation?.success) {
               solarRecommendationError =
                 solarRecommendation?.message ||
                 "Gemini recommendation could not be generated.";
+
+              console.log(
+                "Gemini recommendation failed. Usage recorded."
+              );
+            } else {
+              console.log(
+                "Gemini recommendation successful. Usage recorded."
+              );
             }
           } catch (error) {
             console.error(
               "Gemini recommendation failed:",
               error.message
             );
+
+            aiUsageRecords.push({
+              provider: "Google Gemini",
+              model: "gemini-3.8-flash",
+              usage: {},
+              status: "Failed",
+              errorMessage: error.message,
+              operation: "Solar Recommendation",
+              durationMs:
+                Date.now() - geminiRecommendationStartedAt,
+            });
 
             solarRecommendationError =
               "Gemini recommendation is unavailable. Using the backend solar calculator.";
@@ -312,7 +400,21 @@ try {
     const electricityBill =
       await ElectricityBill.create(billData);
 
-    // STEP 8: Return results.
+    // STEP 8: Save AI usage records linked to this bill.
+    await Promise.all(
+      aiUsageRecords.map((record) =>
+        logAIUsage({
+          ...record,
+          electricityBill: electricityBill._id,
+        })
+      )
+    );
+
+    console.log(
+      `AI usage records saved: ${aiUsageRecords.length}`
+    );
+
+    // STEP 9: Return results.
     return res.status(201).json({
       success: true,
       message: "Electricity bill uploaded successfully!",

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import CustomerProfile from "../components/CustomerProfile";
+import AIUsageMonitoring from "../components/AIUsageMonitoring";
 
 const API_URL = "http://localhost:5000/api/customer-management";
 const CALL_API_URL = "http://localhost:5000/api/call-activities";
@@ -268,6 +269,8 @@ function ManagementDashboard() {
     { id: "website", label: "Website Enquiries", icon: "✳" },
     { id: "leads", label: "Excel Leads", icon: "▤" },
     { id: "call-centre", label: "Call Centre Performance", icon: "☎" },
+     { id: "ai-monitoring", label: "AI Monitoring", icon: "✧" },
+
   ];
 
   const interestedCalls = activities.filter(
@@ -432,22 +435,24 @@ function ManagementDashboard() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={fetchRecords}
-                disabled={loading}
-                className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold transition hover:bg-gray-50 disabled:opacity-50"
-              >
-                ↻ Refresh
-              </button>
+            {activeTab !== "ai-monitoring" && (
+  <div className="flex flex-wrap gap-3">
+    <button
+      onClick={fetchRecords}
+      disabled={loading}
+      className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold transition hover:bg-gray-50 disabled:opacity-50"
+    >
+      ↻ Refresh
+    </button>
 
-              <button
-                onClick={() => setShowAddForm(true)}
-                className="rounded-xl bg-[#174b35] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#236747]"
-              >
-                + Add Customer
-              </button>
-            </div>
+    <button
+      onClick={() => setShowAddForm(true)}
+      className="rounded-xl bg-[#174b35] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#236747]"
+    >
+      + Add Customer
+    </button>
+  </div>
+)}
           </header>
 
           {/* Mobile navigation */}
@@ -747,7 +752,10 @@ function ManagementDashboard() {
               </section>
             </div>
           )}
-
+          {/* AI Monitoring */}
+{activeTab === "ai-monitoring" && (
+  <AIUsageMonitoring />
+)}
           {/* Customers, Website Enquiries and Excel Leads */}
           {["customers", "website", "leads"].includes(activeTab) && (
             <section className="overflow-hidden rounded-2xl border border-[#e8ede6] bg-white shadow-sm">

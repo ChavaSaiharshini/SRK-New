@@ -1,6 +1,7 @@
 import { calculateSolarEstimate } from "./solarCalculatorService.js";
 import { GoogleGenAI } from "@google/genai";
 
+const GEMINI_MODEL = "gemini-3.8-flash";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -68,6 +69,21 @@ const BILL_SCHEMA = {
   ],
 };
 
+const getUsage = (response) => ({
+  promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
+  outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+  totalTokens: response.usageMetadata?.totalTokenCount ?? 0,
+});
+
+const combineUsage = (first = {}, second = {}) => ({
+  promptTokens:
+    (first.promptTokens ?? 0) + (second.promptTokens ?? 0),
+  outputTokens:
+    (first.outputTokens ?? 0) + (second.outputTokens ?? 0),
+  totalTokens:
+    (first.totalTokens ?? 0) + (second.totalTokens ?? 0),
+});
+
 export const analyzeElectricityBillWithAI = async (billText) => {
   if (!billText || typeof billText !== "string") {
     throw new Error("Valid electricity bill text is required.");
@@ -97,7 +113,7 @@ ${billText}
 `;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3.8-flash",
+    model: GEMINI_MODEL,
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -116,15 +132,12 @@ ${billText}
   return {
     success: true,
     provider: "Google Gemini",
-    model: "gemini-3.8-flash",
-    usage: {
-      promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
-      outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
-      totalTokens: response.usageMetadata?.totalTokenCount ?? 0,
-    },
+    model: GEMINI_MODEL,
+    usage: getUsage(response),
     analysis: parsedResult,
   };
 };
+
 export const getSolarRecommendationWithAI = async (billAnalysis) => {
   const prompt = `
 You are the SRK Solar AI Advisor.
@@ -145,7 +158,7 @@ Your task:
 `;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3.8-flash",
+    model: GEMINI_MODEL,
     contents: prompt,
     config: {
       tools: [
@@ -167,10 +180,7 @@ Your task:
                     description: "Total monthly electricity bill in INR.",
                   },
                 },
-                required: [
-                  "unitsConsumed",
-                  "totalMonthlyBill",
-                ],
+                required: ["unitsConsumed", "totalMonthlyBill"],
               },
             },
           ],
@@ -179,6 +189,8 @@ Your task:
     },
   });
 
+  const firstUsage = getUsage(response);
+
   const functionCall = response.functionCalls?.find(
     (call) => call.name === "calculate_solar_estimate"
   );
@@ -186,18 +198,19 @@ Your task:
   if (!functionCall) {
     return {
       success: false,
+      provider: "Google Gemini",
+      model: GEMINI_MODEL,
+      usage: firstUsage,
       message: "AI could not generate a valid solar estimate.",
     };
   }
 
-  // Execute the requested function on our backend.
-  const solarEstimate = calculateSolarEstimate(
-    functionCall.args
-  );
+  // Execute the requested calculation on our backend.
+  const solarEstimate = calculateSolarEstimate(functionCall.args);
 
-  // Ask Gemini to explain the actual calculator results.
+  // Ask Gemini to explain the verified calculator results.
   const explanationResponse = await ai.models.generateContent({
-    model: "gemini-3.8-flash",
+    model: GEMINI_MODEL,
     contents: `
 Explain this solar recommendation to a customer in simple language.
 
@@ -208,8 +221,13 @@ Do not change any numbers or make additional financial guarantees.
 `,
   });
 
+  const secondUsage = getUsage(explanationResponse);
+
   return {
     success: true,
+    provider: "Google Gemini",
+    model: GEMINI_MODEL,
+    usage: combineUsage(firstUsage, secondUsage),
     functionCalled: functionCall.name,
     solarEstimate,
     explanation: explanationResponse.text,

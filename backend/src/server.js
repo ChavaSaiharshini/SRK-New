@@ -14,6 +14,7 @@ const customerManagementRoutes = require("./routes/customerManagementRoutes");
 const callActivityRoutes = require("./routes/callActivityRoutes");
 const excelImportRoutes = require("./routes/excelImportRoutes");
 const postgresRoutes = require("./routes/postgresRoutes");
+const aiUsageRoutes = require("./routes/aiUsageRoutes");
 const { apiLimiter } = require("./middlewares/rateLimitMiddleware");
 
 const {
@@ -49,6 +50,7 @@ app.use("/api/customer-management", customerManagementRoutes);
 app.use("/api/call-activities", callActivityRoutes);
 app.use("/api/customer-imports", excelImportRoutes);
 app.use("/api/postgres", postgresRoutes);
+app.use("/api/ai-usage", aiUsageRoutes);
 
 
 // Root route
