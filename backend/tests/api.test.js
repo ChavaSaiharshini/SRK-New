@@ -6,6 +6,7 @@ jest.mock("../src/controllers/electricityBillController", () => ({
     })
   ),
 }));
+
 const request = require("supertest");
 const app = require("../src/server");
 
@@ -47,5 +48,20 @@ describe("SRK Solar API Tests", () => {
 
     expect(response.statusCode).toBe(401);
     expect(response.body.success).toBe(false);
+  });
+
+  test("Login rate limiter should block excessive attempts", async () => {
+    const requests = [];
+
+    for (let i = 0; i < 11; i++) {
+      requests.push(
+        request(app).post("/api/auth/login").send({})
+      );
+    }
+
+    const responses = await Promise.all(requests);
+
+    expect(responses[10].statusCode).toBe(429);
+    expect(responses[10].body.success).toBe(false);
   });
 });

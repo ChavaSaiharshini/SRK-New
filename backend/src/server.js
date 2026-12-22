@@ -14,6 +14,7 @@ const customerManagementRoutes = require("./routes/customerManagementRoutes");
 const callActivityRoutes = require("./routes/callActivityRoutes");
 const excelImportRoutes = require("./routes/excelImportRoutes");
 const postgresRoutes = require("./routes/postgresRoutes");
+const { apiLimiter } = require("./middlewares/rateLimitMiddleware");
 
 const {
   notFoundMiddleware,
@@ -35,6 +36,10 @@ app.use((req, res, next) => {
 });
 
 // API routes
+// Apply general rate limiting to API requests
+app.use("/api", apiLimiter);
+
+// API routes
 app.use("/api/health", healthRoutes);
 app.use("/api/customers", customerRoutes);
 app.use("/api/electricity-bills", electricityBillRoutes);
@@ -44,6 +49,7 @@ app.use("/api/customer-management", customerManagementRoutes);
 app.use("/api/call-activities", callActivityRoutes);
 app.use("/api/customer-imports", excelImportRoutes);
 app.use("/api/postgres", postgresRoutes);
+
 
 // Root route
 app.get("/", (req, res) => {
