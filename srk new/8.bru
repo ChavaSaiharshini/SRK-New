@@ -1,0 +1,27 @@
+meta {
+  name: 8
+  type: http
+  seq: 8
+}
+
+patch {
+  url: http://localhost:5000/api/customer-management/6b1ce41350184e20500be404/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMWNlOTk4NGI5YTZlZjVhMDZmODVmYiIsInJvbGUiOiJtYW5hZ2VtZW50IiwiaWF0IjoxNzk3MjIyMTk0LCJleHAiOjE3OTczMDg1OTR9.mee0Gyxjw7ASn2apouF6m8L786UmtJ5PrWMQIKx5JYU
+}
+
+body:json {
+  {
+    "status": "Contacted"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

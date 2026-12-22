@@ -1,0 +1,30 @@
+meta {
+  name: 5
+  type: http
+  seq: 5
+}
+
+post {
+  url: http://localhost:5000/api/users/staff
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMWNmMDRhNWMxNzUxZjdlYTk0ODZkZCIsInJvbGUiOiJjYWxsX2NlbnRlciIsImlhdCI6MTc5NzIyMTQ2OSwiZXhwIjoxNzk3MzA3ODY5fQ.bDOp0TWtF9E4aQBYt1hUH2Srk-cQZ1F1VeWnCmg91ec
+}
+
+body:json {
+  {
+    "name": "Test Employee",
+    "email": "test@srksolar.com",
+    "password": "TestEmployee@123",
+    "role": "field_staff"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

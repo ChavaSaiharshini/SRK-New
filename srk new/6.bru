@@ -1,0 +1,21 @@
+meta {
+  name: 6
+  type: http
+  seq: 6
+}
+
+get {
+  url: http://localhost:5000/api/customer-management
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMWNmMDRhNWMxNzUxZjdlYTk0ODZkZCIsInJvbGUiOiJjYWxsX2NlbnRlciIsImlhdCI6MTc5NzIyMjc5NywiZXhwIjoxNzk3MzA5MTk3fQ.xVwnm06SZNrHJA_F7moeWdb-UhabdX9E7E0-hPskNOA
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

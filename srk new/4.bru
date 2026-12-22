@@ -1,0 +1,24 @@
+meta {
+  name: 4
+  type: http
+  seq: 4
+}
+
+post {
+  url: http://localhost:5000/api/auth/login
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "email": "callcenter@srksolar.com",
+    "password": "CallCenter@123"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

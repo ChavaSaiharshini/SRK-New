@@ -1,0 +1,29 @@
+meta {
+  name: bruno 2
+  type: http
+  seq: 2
+}
+
+post {
+  url: http://localhost:5000/api/users/staff
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMWNlOTk4NGI5YTZlZjVhMDZmODVmYiIsInJvbGUiOiJtYW5hZ2VtZW50IiwiaWF0IjoxNzk3MDU4MzA4LCJleHAiOjE3OTcxNDQ3MDh9.CbKs9sVhmFVp37RTaGCXdUBPhwkXUO5SQ87SJWXmAa4
+}
+
+body:json {
+  {
+    "name": "SRK Solar Call Centre",
+    "email": "callcenter@srksolar.com",
+    "password": "CallCenter@123",
+    "role": "call_center"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
