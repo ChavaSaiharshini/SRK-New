@@ -12,6 +12,7 @@ const userRoutes = require("./routes/userRoutes");
 const customerManagementRoutes = require("./routes/customerManagementRoutes");
 const callActivityRoutes = require("./routes/callActivityRoutes");
 const excelImportRoutes = require("./routes/excelImportRoutes");
+const postgresRoutes = require("./routes/postgresRoutes");
 
 const {
   notFoundMiddleware,
@@ -40,6 +41,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/customer-management", customerManagementRoutes);
 app.use("/api/call-activities", callActivityRoutes);
 app.use("/api/customer-imports", excelImportRoutes);
+app.use("/api/postgres", postgresRoutes);
 
 
 // Root route
